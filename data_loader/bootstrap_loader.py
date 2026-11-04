@@ -40,7 +40,7 @@ def load(reload_teams_data = False, reload_players_data = False):
 
 
 def main():
-    load()
+    load(reload_teams_data=True)
 
 if __name__ == '__main__':
     main()
