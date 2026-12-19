@@ -109,6 +109,30 @@
             background: var(--surface);
         }
 
+        .master-refresh {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 0 0 14px;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--surface);
+        }
+
+        .master-refresh p {
+            margin: 0;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .master-refresh-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
         .tab-button {
             min-height: 40px;
             padding: 0 16px;
@@ -394,6 +418,136 @@
             font-size: 11px;
         }
 
+        .fixture-gameweeks {
+            display: grid;
+            width: min(100%, 900px);
+            gap: 8px;
+            margin: 0 auto;
+        }
+
+        .gameweek, .fixture {
+            overflow: hidden;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--surface);
+        }
+
+        .gameweek-summary, .fixture-summary {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            list-style: none;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .gameweek-summary::-webkit-details-marker,
+        .fixture-summary::-webkit-details-marker { display: none; }
+
+        .gameweek-summary {
+            justify-content: center;
+            min-height: 42px;
+            padding: 0 10px;
+            background: var(--surface-raised);
+            color: var(--text-strong);
+            font-size: 13px;
+            font-weight: 650;
+        }
+
+        .gameweek-summary::before {
+            content: "+";
+            color: var(--accent);
+            font-size: 18px;
+            line-height: 1;
+        }
+
+        .gameweek[open] > .gameweek-summary::before { content: "−"; }
+        .gameweek-name { flex: 0 1 auto; }
+        .gameweek-count { color: var(--text-muted); font-size: 11px; font-weight: 500; }
+
+        .fixture-list { display: grid; gap: 6px; padding: 7px; }
+
+        .fixture { background: var(--page); }
+
+        .fixture-summary {
+            min-height: 40px;
+            justify-content: center;
+            padding: 6px 8px;
+            color: var(--text);
+            font-size: 12px;
+        }
+
+        .fixture-summary::before {
+            content: "+";
+            color: var(--text-muted);
+            font-size: 16px;
+            line-height: 1;
+        }
+
+        .fixture[open] > .fixture-summary::before { content: "−"; }
+        .fixture-team {
+            flex: 0 1 220px;
+            min-width: 0;
+            overflow-wrap: anywhere;
+            text-align: center;
+        }
+
+        .fixture-score {
+            min-width: 42px;
+            color: var(--text-strong);
+            font-size: 13px;
+            font-variant-numeric: tabular-nums;
+            font-weight: 750;
+            text-align: center;
+        }
+
+        .fixture-kickoff {
+            flex-basis: 100%;
+            color: var(--text-muted);
+            font-size: 10px;
+            text-align: center;
+        }
+
+        .fixture-events {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 7px;
+            padding: 0 8px 8px;
+        }
+
+        .fixture-event-group {
+            padding: 8px;
+            border: 1px solid var(--border-subtle);
+            border-radius: 7px;
+            background: var(--surface);
+        }
+
+        .fixture-event-group h3 {
+            margin: 0 0 4px;
+            color: var(--text-muted);
+            font-size: 10px;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .fixture-event-group ul {
+            display: grid;
+            gap: 3px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            text-align: center;
+        }
+
+        .fixture-event-group li {
+            color: var(--text);
+            font-size: 12px;
+            line-height: 1.35;
+        }
+
+        .fixture-event-group .team-label { color: var(--text-muted); }
+        .fixtures-empty { margin-top: 0; }
+
         @media (max-width: 1100px) {
             .player-tables { grid-template-columns: 1fr; }
         }
@@ -419,6 +573,10 @@
             }
 
             .tab-button { flex: 1; padding: 0 8px; }
+            .master-refresh { align-items: stretch; flex-direction: column; }
+            .master-refresh-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .fixture-summary { flex-wrap: wrap; }
+            .fixture-events { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -437,6 +595,15 @@
             <p class="subtitle">Explore the league standings and player statistics.</p>
         </section>
 
+        <section class="master-refresh" aria-label="Refresh all dashboard data">
+            <p>Update all dashboard data in one step.</p>
+            <div class="master-refresh-actions">
+                <button class="action-button primary" id="reload-all" type="button">Reload all data</button>
+                <button class="action-button" id="refresh-all" type="button" hidden>Refresh dashboard</button>
+            </div>
+            <p class="refresh-status" id="all-refresh-status" role="status" aria-live="polite" hidden></p>
+        </section>
+
         <div class="tabs" role="tablist" aria-label="Premier League data">
             <button class="tab-button" id="teams-tab" type="button" role="tab"
                     aria-selected="true" aria-controls="teams-panel" tabindex="0">
@@ -445,6 +612,10 @@
             <button class="tab-button" id="players-tab" type="button" role="tab"
                     aria-selected="false" aria-controls="players-panel" tabindex="-1">
                 Players
+            </button>
+            <button class="tab-button" id="fixtures-tab" type="button" role="tab"
+                    aria-selected="false" aria-controls="fixtures-panel" tabindex="-1">
+                Fixtures
             </button>
         </div>
 
@@ -627,6 +798,91 @@
                 </section>
             {% endif %}
         </section>
+
+        <section id="fixtures-panel" role="tabpanel" aria-labelledby="fixtures-tab" hidden>
+            <section class="card" aria-label="Fixtures by gameweek">
+                <div class="card-toolbar">
+                    <div>
+                        <strong>Fixtures by gameweek</strong>
+                        <p class="page-info">Expand a gameweek, then a match, to see recorded goals and assists.</p>
+                    </div>
+                    <div class="toolbar-actions">
+                        <button class="action-button primary" id="reload-fixtures" type="button">Reload fixtures data</button>
+                        <button class="action-button" id="refresh-fixtures-table" type="button" hidden>Refresh table</button>
+                    </div>
+                </div>
+                <p class="refresh-status" id="fixtures-refresh-status" role="status" aria-live="polite" hidden></p>
+
+                {% if gameweeks %}
+                    <div class="fixture-gameweeks">
+                        {% for gameweek in gameweeks %}
+                            <details class="gameweek">
+                                <summary class="gameweek-summary">
+                                    <span class="gameweek-name">{{ gameweek.label }}</span>
+                                    <span class="gameweek-count">{{ gameweek.fixtures|length }} matches</span>
+                                </summary>
+                                <div class="fixture-list">
+                                    {% for fixture in gameweek.fixtures %}
+                                        <details class="fixture">
+                                            <summary class="fixture-summary">
+                                                <span class="fixture-team">{{ fixture.home_team }}</span>
+                                                <span class="fixture-score">
+                                                    {% if fixture.home_score is none %}—{% else %}{{ fixture.home_score }}{% endif %}
+                                                    :
+                                                    {% if fixture.away_score is none %}—{% else %}{{ fixture.away_score }}{% endif %}
+                                                </span>
+                                                <span class="fixture-team away">{{ fixture.away_team }}</span>
+                                                <time class="fixture-kickoff"{% if fixture.kickoff_time %} datetime="{{ fixture.kickoff_time }}"{% endif %}>
+                                                    {{ fixture.kickoff_time|default('Kick-off time TBD', true)|replace('T', ' ') }}
+                                                </time>
+                                            </summary>
+                                            <div class="fixture-events">
+                                                <section class="fixture-event-group">
+                                                    <h3>Goals</h3>
+                                                    <ul>
+                                                        {% for scorer in fixture.home_goals %}
+                                                            <li><span class="team-label">{{ fixture.home_team }}:</span> {{ scorer.name }}{% if scorer.count > 1 %} × {{ scorer.count }}{% endif %}</li>
+                                                        {% endfor %}
+                                                        {% for scorer in fixture.away_own_goals %}
+                                                            <li><span class="team-label">{{ fixture.home_team }} (own goal):</span> {{ scorer.name }}{% if scorer.count > 1 %} × {{ scorer.count }}{% endif %}</li>
+                                                        {% endfor %}
+                                                        {% for scorer in fixture.away_goals %}
+                                                            <li><span class="team-label">{{ fixture.away_team }}:</span> {{ scorer.name }}{% if scorer.count > 1 %} × {{ scorer.count }}{% endif %}</li>
+                                                        {% endfor %}
+                                                        {% for scorer in fixture.home_own_goals %}
+                                                            <li><span class="team-label">{{ fixture.away_team }} (own goal):</span> {{ scorer.name }}{% if scorer.count > 1 %} × {{ scorer.count }}{% endif %}</li>
+                                                        {% endfor %}
+                                                        {% if not fixture.home_goals and not fixture.away_goals and not fixture.home_own_goals and not fixture.away_own_goals %}
+                                                            <li>No recorded goals.</li>
+                                                        {% endif %}
+                                                    </ul>
+                                                </section>
+                                                <section class="fixture-event-group">
+                                                    <h3>Assists</h3>
+                                                    <ul>
+                                                        {% for assister in fixture.home_assists %}
+                                                            <li><span class="team-label">{{ fixture.home_team }}:</span> {{ assister.name }}{% if assister.count > 1 %} × {{ assister.count }}{% endif %}</li>
+                                                        {% endfor %}
+                                                        {% for assister in fixture.away_assists %}
+                                                            <li><span class="team-label">{{ fixture.away_team }}:</span> {{ assister.name }}{% if assister.count > 1 %} × {{ assister.count }}{% endif %}</li>
+                                                        {% endfor %}
+                                                        {% if not fixture.home_assists and not fixture.away_assists %}
+                                                            <li>No recorded assists.</li>
+                                                        {% endif %}
+                                                    </ul>
+                                                </section>
+                                            </div>
+                                        </details>
+                                    {% endfor %}
+                                </div>
+                            </details>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state fixtures-empty">No fixtures are available. Reload fixtures data to fetch the latest schedule.</div>
+                {% endif %}
+            </section>
+        </section>
     </main>
 
     <script>
@@ -640,12 +896,18 @@
                     tab.tabIndex = active ? 0 : -1;
                     document.getElementById(tab.getAttribute("aria-controls")).hidden = !active;
                 });
-                window.history.replaceState(null, "", button.id === "players-tab" ? "#players" : "#teams");
+                const tabHash = {
+                    "teams-tab": "#teams",
+                    "players-tab": "#players",
+                    "fixtures-tab": "#fixtures"
+                };
+                window.history.replaceState(null, "", tabHash[button.id]);
             }
 
-            const initialTab = window.location.hash === "#players"
-                ? document.querySelector("#players-tab")
-                : document.querySelector("#teams-tab");
+            const initialTab = document.querySelector({
+                "#players": "#players-tab",
+                "#fixtures": "#fixtures-tab"
+            }[window.location.hash] || "#teams-tab");
             activateTab(initialTab);
 
             tabButtons.forEach((button, index) => {
@@ -696,6 +958,8 @@
 
             bindReload("#reload-teams", "#refresh-table", "#refresh-status", "/reload-teams", "Teams");
             bindReload("#reload-players", "#refresh-players-table", "#players-refresh-status", "/reload-players", "Players");
+            bindReload("#reload-fixtures", "#refresh-fixtures-table", "#fixtures-refresh-status", "/reload-fixtures", "Fixtures");
+            bindReload("#reload-all", "#refresh-all", "#all-refresh-status", "/reload-all", "All dashboard");
 
             const controllers = [];
             const pageSize = 20;

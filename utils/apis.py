@@ -42,6 +42,16 @@ def get_team_codes():
     return team_codes
 
 
+@functools.lru_cache(maxsize=1)
+def get_team_ids():
+    db = get_fpl_db()
+    teams_collection = db.teams
+    return {
+        team['name']: team['id']
+        for team in teams_collection.find()
+    }
+
+
 @functools.lru_cache(maxsize=20)
 def get_team_code_for(team_name):
     '''
@@ -96,6 +106,11 @@ def get_all_players():
     db = get_fpl_db()
     players_collection = db.players
     return players_collection.find()
+
+
+def get_fixtures():
+    db = get_fpl_db()
+    return list(db.fixtures.find())
 
 
 def main():
