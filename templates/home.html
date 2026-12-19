@@ -4,36 +4,39 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="dark">
-    <title>{{ title|default('Dashboard') }} | Records</title>
+    <title>{{ title|default('Premier League') }}</title>
     <style>
         :root {
             color-scheme: dark;
             font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            color: #e5e7eb;
-            background: #111827;
-            --page: #111827;
-            --surface: #1f2937;
-            --surface-raised: #273449;
-            --surface-hover: #29374b;
-            --border: #374151;
-            --border-subtle: #303b4d;
-            --text: #e5e7eb;
-            --text-strong: #f9fafb;
-            --text-muted: #9ca3af;
+            font-synthesis: none;
+            text-rendering: optimizeLegibility;
+            color: #d7dde5;
+            background: #070a0f;
+            --page: #070a0f;
+            --surface: #0d1117;
+            --surface-raised: #151c26;
+            --surface-hover: #1b2532;
+            --border: #283240;
+            --border-subtle: #1d2733;
+            --text: #d7dde5;
+            --text-strong: #f3f6fa;
+            --text-muted: #8793a2;
             --accent: #4ade80;
             --accent-soft: #163b2b;
             --focus: rgb(74 222 128 / 20%);
-            font-synthesis: none;
-            text-rendering: optimizeLegibility;
         }
 
         * { box-sizing: border-box; }
 
         body {
             min-width: 320px;
+            min-height: 100vh;
             margin: 0;
             background: var(--page);
         }
+
+        button, input, select { font: inherit; }
 
         .topbar {
             height: 64px;
@@ -67,10 +70,10 @@
 
         main {
             width: min(1600px, calc(100% - 48px));
-            margin: 48px auto;
+            margin: 42px auto 64px;
         }
 
-        .page-heading { margin-bottom: 25px; }
+        .page-heading { margin-bottom: 24px; }
 
         .eyebrow {
             margin: 0 0 8px;
@@ -96,12 +99,45 @@
             line-height: 1.6;
         }
 
-        .card {
+        .tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 18px;
+            padding: 5px;
+            border: 1px solid var(--border);
+            border-radius: 11px;
+            background: var(--surface);
+        }
+
+        .tab-button {
+            min-height: 40px;
+            padding: 0 16px;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 650;
+        }
+
+        .tab-button:hover { color: var(--text); }
+
+        .tab-button[aria-selected="true"] {
+            background: var(--surface-raised);
+            color: var(--text-strong);
+            box-shadow: inset 0 0 0 1px var(--border);
+        }
+
+        [role="tabpanel"][hidden],
+        [hidden] { display: none !important; }
+
+        .card, .player-table-card {
             overflow: hidden;
             border: 1px solid var(--border);
             border-radius: 14px;
             background: var(--surface);
-            box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
+            box-shadow: 0 10px 28px rgb(0 0 0 / 32%);
         }
 
         .card-toolbar {
@@ -109,71 +145,26 @@
             align-items: center;
             justify-content: space-between;
             gap: 16px;
-            padding: 18px 20px;
+            padding: 12px 14px;
             border-bottom: 1px solid var(--border-subtle);
         }
 
-        .toolbar-actions {
+        .record-count {
+            margin: 0;
+            color: var(--text-muted);
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .record-count strong { color: var(--text); }
+
+        .toolbar-actions, .player-filters {
             display: flex;
             align-items: center;
             justify-content: flex-end;
             gap: 10px;
             flex-wrap: wrap;
         }
-
-        .action-button {
-            min-height: 38px;
-            padding: 0 13px;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            background: var(--surface-raised);
-            color: var(--text);
-            cursor: pointer;
-            font: inherit;
-            font-size: 13px;
-            font-weight: 600;
-            white-space: nowrap;
-        }
-
-        .action-button:hover:not(:disabled) { background: var(--surface-hover); }
-
-        .action-button.primary {
-            border-color: #22c55e;
-            background: #15803d;
-            color: #fff;
-        }
-
-        .action-button.primary:hover:not(:disabled) { background: #16a34a; }
-
-        .action-button:focus-visible {
-            outline: 2px solid var(--accent);
-            outline-offset: 2px;
-        }
-
-        .action-button:disabled {
-            cursor: wait;
-            opacity: 0.65;
-        }
-
-        .refresh-status {
-            margin: 0;
-            padding: 12px 20px;
-            border-bottom: 1px solid var(--border-subtle);
-            color: var(--text-muted);
-            font-size: 13px;
-        }
-
-        .refresh-status[data-state="success"] { color: var(--accent); }
-        .refresh-status[data-state="error"] { color: #fca5a5; }
-        .refresh-status[hidden] { display: none; }
-
-        .record-count {
-            margin: 0;
-            color: var(--text-muted);
-            font-size: 13px;
-        }
-
-        .record-count strong { color: var(--text); }
 
         .search-wrap {
             position: relative;
@@ -191,40 +182,109 @@
             pointer-events: none;
         }
 
-        .search-input {
-            width: 100%;
+        .control {
             height: 38px;
-            padding: 0 12px 0 36px;
             border: 1px solid var(--border);
             border-radius: 8px;
             outline: none;
             background: var(--page);
             color: var(--text);
-            font: inherit;
             font-size: 13px;
-            transition: border-color 120ms ease, box-shadow 120ms ease;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 0 12px 0 36px;
         }
 
         .search-input::placeholder { color: var(--text-muted); }
 
-        .search-input:focus {
+        .select-control {
+            min-width: 150px;
+            padding: 0 30px 0 11px;
+        }
+
+        .control:focus {
             border-color: var(--accent);
             box-shadow: 0 0 0 3px var(--focus);
         }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .action-button, .page-button {
+            min-height: 32px;
+            padding: 0 10px;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            background: var(--surface-raised);
+            color: var(--text);
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .action-button:hover:not(:disabled), .page-button:hover:not(:disabled) {
+            background: var(--surface-hover);
+        }
+
+        .action-button.primary {
+            border-color: #22c55e;
+            background: #15803d;
+            color: #fff;
+        }
+
+        .action-button.primary:hover:not(:disabled) { background: #16a34a; }
+
+        .action-button:focus-visible, .page-button:focus-visible, .tab-button:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .action-button:disabled, .page-button:disabled {
+            color: #6b7280;
+            cursor: not-allowed;
+        }
+
+        .refresh-status {
+            margin: 0;
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .refresh-status[data-state="success"] { color: var(--accent); }
+        .refresh-status[data-state="error"] { color: #fca5a5; }
 
         .table-scroll { overflow-x: auto; }
 
         table {
             width: 100%;
-            table-layout: fixed;
             border-collapse: collapse;
             text-align: left;
+        }
+
+        .teams-table { table-layout: fixed; }
+        .player-table {
+            min-width: 0;
+            table-layout: fixed;
         }
 
         thead { background: var(--surface-raised); }
 
         th {
-            padding: 10px 9px;
+            padding: 7px 8px;
             border-bottom: 1px solid var(--border);
             color: var(--text-muted);
             font-size: 10px;
@@ -234,14 +294,12 @@
             overflow-wrap: anywhere;
         }
 
-        th.team-column {
-            width: 18%;
-        }
+        th.team-column { width: 18%; }
 
         .sort-button {
             display: inline-flex;
             align-items: center;
-            gap: 4px;
+            gap: 5px;
             max-width: 100%;
             padding: 0;
             border: 0;
@@ -250,8 +308,8 @@
             cursor: pointer;
             font: inherit;
             letter-spacing: inherit;
-            text-transform: inherit;
             text-align: left;
+            text-transform: inherit;
             overflow-wrap: anywhere;
         }
 
@@ -259,11 +317,11 @@
         .sort-indicator { flex: 0 0 auto; color: var(--accent); font-size: 13px; }
 
         td {
-            padding: 10px 9px;
+            padding: 7px 8px;
             border-bottom: 1px solid var(--border-subtle);
             color: var(--text);
             font-size: 12px;
-            line-height: 1.4;
+            line-height: 1.35;
             overflow-wrap: anywhere;
         }
 
@@ -277,20 +335,18 @@
         tbody tr:hover { background: var(--surface-hover); }
 
         .empty-state {
-            padding: 54px 20px;
+            padding: 30px 16px;
             color: var(--text-muted);
             text-align: center;
-            font-size: 14px;
+            font-size: 15px;
         }
-
-        .empty-state[hidden] { display: none; }
 
         .card-footer {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 16px;
-            padding: 14px 20px;
+            padding: 9px 14px;
             border-top: 1px solid var(--border-subtle);
         }
 
@@ -300,45 +356,69 @@
             font-size: 12px;
         }
 
-        .pagination {
+        .pagination { display: flex; align-items: center; gap: 8px; }
+
+        .players-intro {
             display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .page-button {
-            min-height: 34px;
-            padding: 0 11px;
-            border: 1px solid var(--border);
-            border-radius: 7px;
-            background: var(--surface-raised);
-            color: var(--text);
-            cursor: pointer;
-            font: inherit;
-            font-size: 12px;
-        }
-
-        .page-button:hover:not(:disabled) { background: var(--surface-hover); }
-
-        .page-button:disabled {
+            justify-content: space-between;
+            gap: 16px;
+            margin: 0 0 16px;
             color: var(--text-muted);
-            cursor: not-allowed;
+            font-size: 13px;
+            line-height: 1.5;
         }
 
-        @media (max-width: 600px) {
+        .player-tables {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            align-items: start;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .player-table-heading {
+            padding: 11px 12px 9px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .player-table-heading h2 {
+            margin: 0;
+            color: var(--text-strong);
+            font-size: 14px;
+            letter-spacing: -0.02em;
+        }
+
+        .player-table-heading p {
+            margin: 3px 0 0;
+            color: var(--text-muted);
+            font-size: 11px;
+        }
+
+        @media (max-width: 1100px) {
+            .player-tables { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 760px) {
             main {
                 width: calc(100% - 28px);
-                margin: 32px auto;
+                margin-top: 30px;
             }
 
-            .topbar { height: 58px; }
-            .card-toolbar, .card-footer { align-items: stretch; flex-direction: column; }
-            .search-wrap { width: 100%; }
-            .toolbar-actions { align-items: stretch; flex-direction: column; }
-            .toolbar-actions .action-button { width: 100%; }
-            th, td { padding-right: 6px; padding-left: 6px; }
-            .card-footer { gap: 12px; }
-            .pagination { justify-content: space-between; }
+            .card-toolbar, .players-intro {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .toolbar-actions, .player-filters {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .search-wrap, .select-control, .toolbar-actions .action-button {
+                width: 100%;
+            }
+
+            .tab-button { flex: 1; padding: 0 8px; }
         }
     </style>
 </head>
@@ -352,225 +432,446 @@
 
     <main>
         <section class="page-heading" aria-labelledby="page-title">
-            <p class="eyebrow">Data overview</p>
-            <h1 id="page-title">{{ title|default('Records') }}</h1>
-            <p class="subtitle">Browse and search records from your collection.</p>
+            <p class="eyebrow">Fantasy football data</p>
+            <h1 id="page-title">{{ title|default('Premier League') }}</h1>
+            <p class="subtitle">Explore the league standings and player statistics.</p>
         </section>
 
-        <section class="card" aria-label="Records table">
-            <div class="card-toolbar">
-                <p class="record-count" id="record-count" aria-live="polite">
-                    <strong>{{ items|length }}</strong> records
-                </p>
-                <div class="toolbar-actions">
-                    <label class="search-wrap">
-                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                            <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"></circle>
-                            <path d="m16 16 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path>
-                        </svg>
-                        <input class="search-input" id="table-search" type="search" placeholder="Search records..." aria-label="Search records">
-                    </label>
-                    <button class="action-button primary" id="reload-teams" type="button">Reload teams data</button>
-                    <button class="action-button" id="refresh-table" type="button" hidden>Refresh table</button>
-                </div>
-            </div>
-            <p class="refresh-status" id="refresh-status" role="status" aria-live="polite" hidden></p>
+        <div class="tabs" role="tablist" aria-label="Premier League data">
+            <button class="tab-button" id="teams-tab" type="button" role="tab"
+                    aria-selected="true" aria-controls="teams-panel" tabindex="0">
+                Premier League Table
+            </button>
+            <button class="tab-button" id="players-tab" type="button" role="tab"
+                    aria-selected="false" aria-controls="players-panel" tabindex="-1">
+                Players
+            </button>
+        </div>
 
-            {% if items %}
-                {% set column_state = namespace(names=[]) %}
-                {% for item in items %}
-                    {% for column in item.keys() %}
-                        {% if column not in column_state.names %}
-                            {% set _ = column_state.names.append(column) %}
-                        {% endif %}
+        <section id="teams-panel" role="tabpanel" aria-labelledby="teams-tab">
+            <section class="card" aria-label="Premier League table">
+                <div class="card-toolbar">
+                    <p class="record-count" id="teams-count" aria-live="polite">
+                        <strong>{{ items|length }}</strong> teams
+                    </p>
+                    <div class="toolbar-actions">
+                        <label class="search-wrap">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"></circle>
+                                <path d="m16 16 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path>
+                            </svg>
+                            <input class="control search-input" id="teams-search" type="search"
+                                   placeholder="Search teams..." aria-label="Search teams">
+                        </label>
+                        <button class="action-button primary" id="reload-teams" type="button">Reload teams data</button>
+                        <button class="action-button" id="refresh-table" type="button" hidden>Refresh table</button>
+                    </div>
+                </div>
+                <p class="refresh-status" id="refresh-status" role="status" aria-live="polite" hidden></p>
+
+                {% if items %}
+                    {% set column_state = namespace(names=[]) %}
+                    {% for item in items %}
+                        {% for column in item.keys() %}
+                            {% if column not in column_state.names %}
+                                {% set _ = column_state.names.append(column) %}
+                            {% endif %}
+                        {% endfor %}
                     {% endfor %}
-                {% endfor %}
-                {% set columns = column_state.names %}
-                {% if columns %}
-                    <div class="table-scroll">
-                        <table id="records-table">
-                            <thead>
-                                <tr>
-                                    {% for column in columns %}
-                                        <th scope="col" aria-sort="none"{% if column|lower in ['name', 'team', 'team_name'] %} class="team-column"{% endif %}>
-                                            <button class="sort-button" type="button">
-                                                {{ column|replace('_', ' ') }}
-                                                <span class="sort-indicator" aria-hidden="true">↕</span>
-                                            </button>
-                                        </th>
-                                    {% endfor %}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for item in items %}
+                    {% set columns = column_state.names %}
+                    {% if columns %}
+                        <div class="table-scroll">
+                            <table class="teams-table" data-table="teams"
+                                   data-default-sort="position" data-default-direction="asc">
+                                <thead>
                                     <tr>
                                         {% for column in columns %}
-                                            {% set value = item.get(column) %}
-                                            <td{% if column|lower in ['name', 'team', 'team_name'] %} class="team-name" title="{{ value }}"{% endif %}>
-                                                {% if value is none or value == '' %}
-                                                    <span aria-label="No value">—</span>
-                                                {% else %}
-                                                    {{ value }}
-                                                {% endif %}
-                                            </td>
+                                            <th scope="col" aria-sort="none" data-key="{{ column }}"{% if column|lower in ['name', 'team', 'team_name'] %} class="team-column"{% endif %}>
+                                                <button class="sort-button" type="button">
+                                                    {{ column|replace('_', ' ') }}
+                                                    <span class="sort-indicator" aria-hidden="true">↕</span>
+                                                </button>
+                                            </th>
                                         {% endfor %}
                                     </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="empty-state" id="empty-state" hidden>No records match your search.</div>
-                    <footer class="card-footer">
-                        <p class="page-info" id="page-info" aria-live="polite"></p>
-                        <nav class="pagination" aria-label="Table pagination">
-                            <button class="page-button" id="previous-page" type="button">Previous</button>
-                            <button class="page-button" id="next-page" type="button">Next</button>
-                        </nav>
-                    </footer>
+                                </thead>
+                                <tbody>
+                                    {% for item in items %}
+                                        <tr>
+                                            {% for column in columns %}
+                                                {% set value = item.get(column) %}
+                                                <td{% if column|lower in ['name', 'team', 'team_name'] %} class="team-name" title="{{ value }}"{% endif %}>
+                                                    {% if value is none or value == '' %}—{% else %}{{ value }}{% endif %}
+                                                </td>
+                                            {% endfor %}
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="empty-state" id="teams-empty" hidden>No teams match your search.</div>
+                        <footer class="card-footer">
+                            <p class="page-info" id="teams-page-info" aria-live="polite"></p>
+                            <nav class="pagination" aria-label="Premier League table pagination">
+                                <button class="page-button" id="teams-previous" type="button">Previous</button>
+                                <button class="page-button" id="teams-next" type="button">Next</button>
+                            </nav>
+                        </footer>
+                    {% else %}
+                        <div class="empty-state">These records have no fields to display.</div>
+                    {% endif %}
                 {% else %}
-                    <div class="empty-state">These records have no fields to display.</div>
+                    <div class="empty-state">No teams are available yet.</div>
                 {% endif %}
+            </section>
+        </section>
+
+        <section id="players-panel" role="tabpanel" aria-labelledby="players-tab" hidden>
+            <div class="players-intro">
+                <p>Compare the squad across five FPL stat views. Filters apply to every table.</p>
+                <p class="record-count" id="players-count" aria-live="polite">
+                    <strong>{{ players|length }}</strong> players
+                </p>
+            </div>
+
+            <section class="card" aria-label="Player filters">
+                <div class="card-toolbar">
+                    <div>
+                        <strong>Filter players</strong>
+                        <p class="page-info">Search names or stats, or narrow by team and position.</p>
+                    </div>
+                    <div class="player-filters">
+                        <label class="search-wrap">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"></circle>
+                                <path d="m16 16 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path>
+                            </svg>
+                            <input class="control search-input" id="players-search" type="search"
+                                   placeholder="Search players or stats..." aria-label="Search players or stats">
+                        </label>
+                        <label>
+                            <span class="sr-only">Filter by team</span>
+                            <select class="control select-control" id="team-filter" aria-label="Filter by team">
+                                <option value="">All teams</option>
+                                {% for team in player_teams %}<option value="{{ team }}">{{ team }}</option>{% endfor %}
+                            </select>
+                        </label>
+                        <label>
+                            <span class="sr-only">Filter by position</span>
+                            <select class="control select-control" id="position-filter" aria-label="Filter by position">
+                                <option value="">All positions</option>
+                                {% for position in player_positions %}<option value="{{ position }}">{{ position }}</option>{% endfor %}
+                            </select>
+                        </label>
+                        <button class="action-button" id="clear-player-filters" type="button">Clear filters</button>
+                        <button class="action-button primary" id="reload-players" type="button">Reload players data</button>
+                        <button class="action-button" id="refresh-players-table" type="button" hidden>Refresh table</button>
+                    </div>
+                </div>
+                <p class="refresh-status" id="players-refresh-status" role="status" aria-live="polite" hidden></p>
+            </section>
+
+            {% if players %}
+                <div class="player-tables">
+                    {% for player_table in player_tables %}
+                        <section class="player-table-card" aria-labelledby="player-table-title-{{ loop.index }}">
+                            <header class="player-table-heading">
+                                <h2 id="player-table-title-{{ loop.index }}">{{ player_table.title }}</h2>
+                                <p>{{ player_table.description }}</p>
+                            </header>
+                            <div class="table-scroll">
+                                <table class="player-table" data-table="players"
+                                       data-default-sort="{{ player_table.default_sort }}"
+                                       data-default-direction="{{ player_table.default_direction|default('desc') }}">
+                                    <thead>
+                                        <tr>
+                                            {% for column in player_table.columns %}
+                                                <th scope="col" aria-sort="none" data-key="{{ column }}">
+                                                    <button class="sort-button" type="button">
+                                                        {{ column|replace('_', ' ') }}
+                                                        <span class="sort-indicator" aria-hidden="true">↕</span>
+                                                    </button>
+                                                </th>
+                                            {% endfor %}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for player in players %}
+                                            <tr data-team="{{ player.team_name }}" data-position="{{ player.position }}"
+                                                data-search="{{ player.search_text }}">
+                                                {% for column in player_table.columns %}
+                                                    {% set value = player.get(column) %}
+                                                    <td{% if column in ['second_name', 'team_name'] %} class="team-name" title="{{ value }}"{% endif %}>
+                                                        {% if value is none or value == '' %}—{% else %}{{ value }}{% endif %}
+                                                    </td>
+                                                {% endfor %}
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="empty-state player-empty" hidden>No players match these filters.</div>
+                            <footer class="card-footer">
+                                <p class="page-info player-page-info" aria-live="polite"></p>
+                                <nav class="pagination" aria-label="{{ player_table.title }} pagination">
+                                    <button class="page-button player-previous" type="button">Previous</button>
+                                    <button class="page-button player-next" type="button">Next</button>
+                                </nav>
+                            </footer>
+                        </section>
+                    {% endfor %}
+                </div>
             {% else %}
-                <div class="empty-state">No records are available yet.</div>
+                <section class="card">
+                    <div class="empty-state">No players are available yet.</div>
+                </section>
             {% endif %}
         </section>
     </main>
 
     <script>
-            (() => {
-                const reloadButton = document.querySelector("#reload-teams");
-                const refreshButton = document.querySelector("#refresh-table");
-                const status = document.querySelector("#refresh-status");
+        (() => {
+            const tabButtons = Array.from(document.querySelectorAll('[role="tab"]'));
 
-                function showStatus(message, state) {
-                    status.textContent = message;
-                    status.dataset.state = state;
+            function activateTab(button) {
+                tabButtons.forEach((tab) => {
+                    const active = tab === button;
+                    tab.setAttribute("aria-selected", String(active));
+                    tab.tabIndex = active ? 0 : -1;
+                    document.getElementById(tab.getAttribute("aria-controls")).hidden = !active;
+                });
+                window.history.replaceState(null, "", button.id === "players-tab" ? "#players" : "#teams");
+            }
+
+            const initialTab = window.location.hash === "#players"
+                ? document.querySelector("#players-tab")
+                : document.querySelector("#teams-tab");
+            activateTab(initialTab);
+
+            tabButtons.forEach((button, index) => {
+                button.addEventListener("click", () => activateTab(button));
+                button.addEventListener("keydown", (event) => {
+                    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                    event.preventDefault();
+                    const offset = event.key === "ArrowRight" ? 1 : -1;
+                    const nextTab = tabButtons[(index + offset + tabButtons.length) % tabButtons.length];
+                    activateTab(nextTab);
+                    nextTab.focus();
+                });
+            });
+
+            function bindReload(buttonId, refreshId, statusId, endpoint, subject) {
+                const button = document.querySelector(buttonId);
+                const refresh = document.querySelector(refreshId);
+                const status = document.querySelector(statusId);
+
+                button.addEventListener("click", async () => {
+                    button.disabled = true;
+                    refresh.hidden = true;
+                    status.textContent = `Refreshing ${subject} data…`;
+                    status.dataset.state = "loading";
                     status.hidden = false;
-                }
-
-                reloadButton.addEventListener("click", async () => {
-                    reloadButton.disabled = true;
-                    refreshButton.hidden = true;
-                    showStatus("Refreshing teams data…", "loading");
 
                     try {
-                        const response = await fetch("/reload-teams", {
+                        const response = await fetch(endpoint, {
                             method: "POST",
                             headers: { "Accept": "application/json" }
                         });
-
                         if (!response.ok) {
                             throw new Error(`Refresh request failed with status ${response.status}`);
                         }
-
-                        showStatus("Teams data refreshed successfully.", "success");
-                        refreshButton.hidden = false;
+                        status.textContent = `${subject} data refreshed successfully.`;
+                        status.dataset.state = "success";
+                        refresh.hidden = false;
                     } catch (error) {
-                        console.error("Could not refresh teams data:", error);
-                        showStatus("Could not refresh teams data. Please try again.", "error");
+                        console.error(`Could not refresh ${subject} data:`, error);
+                        status.textContent = `Could not refresh ${subject} data. Please try again.`;
+                        status.dataset.state = "error";
                     } finally {
-                        reloadButton.disabled = false;
+                        button.disabled = false;
                     }
                 });
+                refresh.addEventListener("click", () => window.location.reload());
+            }
 
-                refreshButton.addEventListener("click", () => window.location.reload());
+            bindReload("#reload-teams", "#refresh-table", "#refresh-status", "/reload-teams", "Teams");
+            bindReload("#reload-players", "#refresh-players-table", "#players-refresh-status", "/reload-players", "Players");
 
-                const table = document.querySelector("#records-table");
-                if (!table) {
-                    return;
+            const controllers = [];
+            const pageSize = 20;
+
+            function createTableController(table, config) {
+                const body = table.tBodies[0];
+                const card = table.closest(".card, .player-table-card");
+                const rows = Array.from(body.rows);
+                const headers = Array.from(table.querySelectorAll("thead th"));
+                const sortColumn = headers.findIndex((header) => header.dataset.key === table.dataset.defaultSort);
+                const sortDirection = table.dataset.defaultDirection === "asc" ? 1 : -1;
+                const state = { page: 0, sortColumn, sortDirection, rows, visibleRows: rows };
+
+                function compareRows(first, second, columnIndex) {
+                    const firstValue = first.cells[columnIndex].textContent.trim();
+                    const secondValue = second.cells[columnIndex].textContent.trim();
+                    const firstMissing = firstValue === "" || firstValue === "—";
+                    const secondMissing = secondValue === "" || secondValue === "—";
+
+                    if (firstMissing || secondMissing) {
+                        if (firstMissing === secondMissing) return 0;
+                        return firstMissing ? 1 : -1;
+                    }
+
+                    const firstNumber = Number(firstValue.replace(/,/g, "").replace(/%$/, ""));
+                    const secondNumber = Number(secondValue.replace(/,/g, "").replace(/%$/, ""));
+                    if (Number.isFinite(firstNumber) && Number.isFinite(secondNumber)) {
+                        return firstNumber - secondNumber;
+                    }
+                    return firstValue.localeCompare(secondValue, undefined, {
+                        numeric: true,
+                        sensitivity: "base"
+                    });
                 }
 
-                const body = table.tBodies[0];
-                const search = document.querySelector("#table-search");
-                const count = document.querySelector("#record-count");
-                const pageInfo = document.querySelector("#page-info");
-                const emptyState = document.querySelector("#empty-state");
-                const previousButton = document.querySelector("#previous-page");
-                const nextButton = document.querySelector("#next-page");
-                const tableScroll = document.querySelector(".table-scroll");
-                const pageSize = 20;
-                let page = 0;
-                let sortColumn = -1;
-                let sortDirection = 1;
+                function sortRows(columnIndex, direction) {
+                    rows.sort((first, second) => compareRows(first, second, columnIndex) * direction);
+                }
 
-                const rows = Array.from(body.rows);
-                let visibleRows = rows;
+                if (sortColumn >= 0) {
+                    sortRows(sortColumn, sortDirection);
+                    headers[sortColumn].setAttribute("aria-sort", sortDirection === 1 ? "ascending" : "descending");
+                    headers[sortColumn].querySelector(".sort-indicator").textContent = sortDirection === 1 ? "↑" : "↓";
+                }
 
                 function render() {
-                    const start = page * pageSize;
-                    const end = Math.min(start + pageSize, visibleRows.length);
-                    const visibleSet = new Set(visibleRows.slice(start, end));
+                    const start = state.page * pageSize;
+                    const end = Math.min(start + pageSize, state.visibleRows.length);
+                    const visibleSet = new Set(state.visibleRows.slice(start, end));
 
                     rows.forEach((row) => {
                         row.hidden = !visibleSet.has(row);
                         body.appendChild(row);
                     });
 
-                    emptyState.hidden = visibleRows.length !== 0;
-                    table.hidden = visibleRows.length === 0;
-                    tableScroll.hidden = visibleRows.length === 0;
-                    count.innerHTML = `<strong>${visibleRows.length}</strong> ${visibleRows.length === 1 ? "record" : "records"}`;
-                    pageInfo.textContent = visibleRows.length
-                        ? `Showing ${start + 1}–${end} of ${visibleRows.length}`
+                    card.querySelector(".table-scroll").hidden = state.visibleRows.length === 0;
+                    card.querySelector(".empty-state").hidden = state.visibleRows.length !== 0;
+                    config.updateCount?.(state.visibleRows.length);
+
+                    const pageInfo = card.querySelector(config.pageInfoSelector);
+                    pageInfo.textContent = state.visibleRows.length
+                        ? `Showing ${start + 1}–${end} of ${state.visibleRows.length}`
                         : "No results";
-                    previousButton.disabled = page === 0;
-                    nextButton.disabled = end >= visibleRows.length;
+                    card.querySelector(config.previousSelector).disabled = state.page === 0;
+                    card.querySelector(config.nextSelector).disabled = end >= state.visibleRows.length;
                 }
 
-                search.addEventListener("input", () => {
-                    const query = search.value.trim().toLocaleLowerCase();
-                    visibleRows = rows.filter((row) => row.textContent.toLocaleLowerCase().includes(query));
-                    page = 0;
+                function applyFilter(predicate) {
+                    state.visibleRows = rows.filter(predicate);
+                    state.page = 0;
                     render();
-                });
+                }
 
-                table.querySelectorAll("thead th").forEach((header, columnIndex) => {
+                headers.forEach((header, columnIndex) => {
                     header.querySelector("button").addEventListener("click", () => {
-                        if (sortColumn === columnIndex) {
-                            sortDirection *= -1;
+                        if (state.sortColumn === columnIndex) {
+                            state.sortDirection *= -1;
                         } else {
-                            sortColumn = columnIndex;
-                            sortDirection = 1;
+                            state.sortColumn = columnIndex;
+                            state.sortDirection = 1;
                         }
 
                         table.querySelectorAll("thead th").forEach((columnHeader) => {
                             columnHeader.setAttribute("aria-sort", "none");
                             columnHeader.querySelector(".sort-indicator").textContent = "↕";
                         });
-                        header.setAttribute("aria-sort", sortDirection === 1 ? "ascending" : "descending");
-                        header.querySelector(".sort-indicator").textContent = sortDirection === 1 ? "↑" : "↓";
-
-                        rows.sort((first, second) => {
-                            const firstValue = first.cells[columnIndex].textContent.trim();
-                            const secondValue = second.cells[columnIndex].textContent.trim();
-                            return firstValue.localeCompare(secondValue, undefined, {
-                                numeric: true,
-                                sensitivity: "base"
-                            }) * sortDirection;
-                        });
-                        visibleRows = rows.filter((row) => row.textContent.toLocaleLowerCase()
-                            .includes(search.value.trim().toLocaleLowerCase()));
-                        page = 0;
-                        render();
+                        header.setAttribute("aria-sort", state.sortDirection === 1 ? "ascending" : "descending");
+                        header.querySelector(".sort-indicator").textContent = state.sortDirection === 1 ? "↑" : "↓";
+                        sortRows(columnIndex, state.sortDirection);
+                        applyFilter(config.matches);
                     });
                 });
 
-                previousButton.addEventListener("click", () => {
-                    if (page > 0) {
-                        page -= 1;
+                card.querySelector(config.previousSelector).addEventListener("click", () => {
+                    if (state.page > 0) {
+                        state.page -= 1;
+                        render();
+                    }
+                });
+                card.querySelector(config.nextSelector).addEventListener("click", () => {
+                    if ((state.page + 1) * pageSize < state.visibleRows.length) {
+                        state.page += 1;
                         render();
                     }
                 });
 
-                nextButton.addEventListener("click", () => {
-                    if ((page + 1) * pageSize < visibleRows.length) {
-                        page += 1;
-                        render();
+                const controller = { applyFilter, state, render };
+                controllers.push(controller);
+                applyFilter(config.matches);
+                return controller;
+            }
+
+            const teamsSearch = document.querySelector("#teams-search");
+            const teamsCount = document.querySelector("#teams-count");
+            const teamsTable = document.querySelector('[data-table="teams"]');
+            if (teamsTable) {
+                createTableController(teamsTable, {
+                    pageInfoSelector: "#teams-page-info",
+                    previousSelector: "#teams-previous",
+                    nextSelector: "#teams-next",
+                    matches: (row) => row.textContent.toLocaleLowerCase().includes(
+                        teamsSearch.value.trim().toLocaleLowerCase()
+                    ),
+                    updateCount: (count) => {
+                        teamsCount.innerHTML = `<strong>${count}</strong> ${count === 1 ? "team" : "teams"}`;
                     }
                 });
+                teamsSearch.addEventListener("input", () => controllers[0].applyFilter(
+                    (row) => row.textContent.toLocaleLowerCase().includes(teamsSearch.value.trim().toLocaleLowerCase())
+                ));
+            }
 
-                render();
-            })();
+            const playerSearch = document.querySelector("#players-search");
+            const teamFilter = document.querySelector("#team-filter");
+            const positionFilter = document.querySelector("#position-filter");
+            const clearFilters = document.querySelector("#clear-player-filters");
+            const playersCount = document.querySelector("#players-count");
+            const playerTables = Array.from(document.querySelectorAll('[data-table="players"]'));
+
+            function matchesPlayerFilters(row) {
+                const query = playerSearch.value.trim().toLocaleLowerCase();
+                return row.dataset.search.includes(query)
+                    && (!teamFilter.value || row.dataset.team === teamFilter.value)
+                    && (!positionFilter.value || row.dataset.position === positionFilter.value);
+            }
+
+            playerTables.forEach((table) => {
+                createTableController(table, {
+                    pageInfoSelector: ".player-page-info",
+                    previousSelector: ".player-previous",
+                    nextSelector: ".player-next",
+                    matches: matchesPlayerFilters,
+                    updateCount: (count) => {
+                        if (playersCount) {
+                            playersCount.innerHTML = `<strong>${count}</strong> ${count === 1 ? "player" : "players"}`;
+                        }
+                    }
+                });
+            });
+
+            function applyPlayerFilters() {
+                controllers.slice(teamsTable ? 1 : 0).forEach((controller) => {
+                    controller.applyFilter(matchesPlayerFilters);
+                });
+            }
+
+            playerSearch.addEventListener("input", applyPlayerFilters);
+            teamFilter.addEventListener("change", applyPlayerFilters);
+            positionFilter.addEventListener("change", applyPlayerFilters);
+            clearFilters.addEventListener("click", () => {
+                playerSearch.value = "";
+                teamFilter.value = "";
+                positionFilter.value = "";
+                applyPlayerFilters();
+            });
+        })();
     </script>
 </body>
 </html>
