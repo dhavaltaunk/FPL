@@ -10,6 +10,7 @@ argument-hint: Teams (as home vs away)
 Look at the recent form of both teams, giving more weight to the performance in last 5 (70% priority) but keeping in mind the season long performance (30% priority)
 Analyse which players have done well for each team recently and over the season
 Analyse players in which position (striker, attacking mid, wingers, defenders, etc) have done well against each of these teams 
-Predict which team win the fixture, with how much probability and what the most likely scoreline will be.
+Predict which team will win the fixture, providing the probability as a percentage and the most likely scoreline in the format of 'X-Y'.
+Perform all the analysis using data from local MongoDB database, using copilot/skills/skills-index.md for skill discovery and /copilot/guides for reference.
 
 Summarize the above analysis and provide a clean report  
