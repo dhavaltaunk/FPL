@@ -425,6 +425,15 @@
             margin: 0 auto;
         }
 
+        #fixtures-panel { text-align: center; }
+
+        #fixtures-panel .card-toolbar {
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        #fixtures-panel .toolbar-actions { justify-content: center; }
+
         .gameweek, .fixture {
             overflow: hidden;
             border: 1px solid var(--border);
@@ -439,6 +448,7 @@
             list-style: none;
             cursor: pointer;
             text-align: center;
+            position: relative;
         }
 
         .gameweek-summary::-webkit-details-marker,
@@ -456,6 +466,8 @@
 
         .gameweek-summary::before {
             content: "+";
+            position: absolute;
+            left: 12px;
             color: var(--accent);
             font-size: 18px;
             line-height: 1;
@@ -470,8 +482,9 @@
         .fixture { background: var(--page); }
 
         .fixture-summary {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
             min-height: 40px;
-            justify-content: center;
             padding: 6px 8px;
             color: var(--text);
             font-size: 12px;
@@ -479,6 +492,8 @@
 
         .fixture-summary::before {
             content: "+";
+            position: absolute;
+            left: 10px;
             color: var(--text-muted);
             font-size: 16px;
             line-height: 1;
@@ -486,14 +501,16 @@
 
         .fixture[open] > .fixture-summary::before { content: "−"; }
         .fixture-team {
-            flex: 0 1 220px;
+            grid-column: 1;
             min-width: 0;
             overflow-wrap: anywhere;
             text-align: center;
         }
 
+        .fixture-team.away { grid-column: 3; }
+
         .fixture-score {
-            min-width: 42px;
+            grid-column: 2;
             color: var(--text-strong);
             font-size: 13px;
             font-variant-numeric: tabular-nums;
@@ -502,10 +519,10 @@
         }
 
         .fixture-kickoff {
-            flex-basis: 100%;
+            grid-column: 1 / -1;
             color: var(--text-muted);
             font-size: 10px;
-            text-align: center;
+            text-align: right;
         }
 
         .fixture-events {
@@ -575,7 +592,6 @@
             .tab-button { flex: 1; padding: 0 8px; }
             .master-refresh { align-items: stretch; flex-direction: column; }
             .master-refresh-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .fixture-summary { flex-wrap: wrap; }
             .fixture-events { grid-template-columns: 1fr; }
         }
     </style>
