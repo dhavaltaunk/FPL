@@ -7,6 +7,8 @@ description: Retrieve and interpret an FPL player's current-season match history
 
 Use this skill for detailed player match history, prior-season summaries, or remaining fixtures from `fpl_data.player_stats`. The canonical reference [player_stats_guide.md](../../guides/player_stats_guide.md) contains the full document shape, field lists, and query examples; consult it for complete details.
 
+**MongoDB access is read-only.** Query existing records only. Never insert, update, replace, delete, or otherwise mutate MongoDB data, and do not invoke loaders or reload routes.
+
 ## Lookup procedure
 
 1. Access the collection with `get_fpl_db().player_stats` from `utils.mongodb_conn`.
@@ -17,7 +19,7 @@ Use this skill for detailed player match history, prior-season summaries, or rem
 6. Filter remaining fixtures using `is_home`, `event`, or `difficulty`; retain the player's perspective when describing home/away and difficulty.
 7. Join with `players` via the same FPL `id`; resolve names there when needed.
 
-The collection is loaded from `element-summary/{player_id}/`. Its reload deletes the existing stats before fetching and inserting one complete response per stored player; see the storage guide for operational details.
+The collection is populated from `element-summary/{player_id}/`. Its loader deletes the existing stats before fetching and inserting one complete response per stored player; this behavior is documented for reference only and must not be invoked. See the storage guide for details.
 
 ## Related lookup references
 

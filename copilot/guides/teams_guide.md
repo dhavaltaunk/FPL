@@ -1,5 +1,7 @@
 # Teams Collection Guide
 
+**MongoDB access is read-only.** Query existing records only. Never insert, update, replace, delete, or otherwise mutate MongoDB data, and do not invoke loaders or reload routes. Loader behavior below is descriptive reference only.
+
 ## Collection
 
 Database: `fpl_data`
@@ -8,7 +10,7 @@ Collection: `teams`
 
 Data source: `teams` array from `bootstrap-static/`
 
-Reload: `POST /reload-teams`, or call `load_bootstrap_data(reload_teams_data=True)`. The loader deletes all existing documents and inserts every returned team.
+Loader behavior (reference only; do not invoke): `POST /reload-teams` and `load_bootstrap_data(reload_teams_data=True)` delete all existing documents and insert every returned team.
 
 ```python
 from utils.mongodb_conn import get_fpl_db
@@ -31,6 +33,8 @@ Common fields include:
 - `strength_attack_home`, `strength_attack_away`
 - `strength_defence_home`, `strength_defence_away`
 - Other API team fields present in the bootstrap response are also stored unchanged
+
+Fixtures refer to teams by this numeric `id` in `fixtures.team_h` and `fixtures.team_a`. Resolve the team ID from this collection before querying fixtures; the team `code`, `short_name`, and MongoDB `_id` are not interchangeable with it.
 
 The project display projection is:
 

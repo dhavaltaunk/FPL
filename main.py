@@ -243,9 +243,6 @@ async def read_root(request: Request):
 @app.post('/reload-teams')
 def reload_teams():
     load_bootstrap_data(reload_teams_data=True)
-    get_teams.cache_clear()
-    get_team_codes.cache_clear()
-    get_team_ids.cache_clear()
     return {'message': 'Teams data refreshed successfully.'}
 
 @app.post('/reload-players')
@@ -261,9 +258,6 @@ def reload_fixtures():
 @app.post('/reload-all')
 def reload_all_data():
     load_bootstrap_data(reload_teams_data=True, reload_players_data=True)
-    get_teams.cache_clear()
-    get_team_codes.cache_clear()
-    get_team_ids.cache_clear()
     load_fixtures_data()
     return {'message': 'Teams, players, and fixtures data refreshed successfully.'}
 

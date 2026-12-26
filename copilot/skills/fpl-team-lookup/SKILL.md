@@ -7,6 +7,8 @@ description: Look up FPL club records, league position, points, strength ratings
 
 Use this skill for club records in `fpl_data.teams` and team-to-player lookups. The canonical reference [teams_guide.md](../../guides/teams_guide.md) contains the full field list, projection, and examples; consult it for exact query details.
 
+**MongoDB access is read-only.** Query existing records only. Never insert, update, replace, delete, or otherwise mutate MongoDB data, and do not invoke loaders or reload routes.
+
 ## Lookup procedure
 
 1. Access the collection with `get_fpl_db().teams` from `utils.mongodb_conn`.
@@ -15,6 +17,7 @@ Use this skill for club records in `fpl_data.teams` and team-to-player lookups. 
 4. Use the `strength_*` values for home/away overall, attack, and defence ratings. These are API-provided ratings, not match results.
 5. To find players by club, resolve the team record first and query `players` by `team_code` using that record's `code`. Do not assume a team name is the same as its short name or code.
 6. Use `TEAMS_DISPLAY_PROJECTION` from `utils.projections` for the project's compact display fields when appropriate.
+7. For fixture lookups, use the team's numeric FPL `id` with `fixtures.team_h` and `fixtures.team_a`; do not use `code`, `short_name`, or MongoDB `_id`. If no fixtures match, verify the ID and inspect the observed fixture collection contents. If reload status is unknown, report only the observed snapshot; do not initiate or wait for a reload.
 
 Team documents preserve API fields, including fields not enumerated in the guide. The loader replaces all documents from the `teams` array in `bootstrap-static/`.
 

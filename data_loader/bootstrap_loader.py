@@ -1,5 +1,6 @@
 from utils.official_fpl_endpoint import run_path
 from utils.mongodb_conn import get_fpl_db
+from utils.apis import clear_lookup_caches
 
 ENDPOINT = 'bootstrap-static/'
 
@@ -12,16 +13,22 @@ DATA_MAP = {
 def reload_teams(teams):
     fpl_db = get_fpl_db()
     teams_collection = fpl_db.teams
-    teams_collection.delete_many({})
-    inserted_ids = teams_collection.insert_many(teams)
+    try:
+        teams_collection.delete_many({})
+        inserted_ids = teams_collection.insert_many(teams)
+    finally:
+        clear_lookup_caches()
     print(f'Inserted {len(inserted_ids.inserted_ids)} records to teams')
 
 
 def reload_players(players):
     fpl_db = get_fpl_db()
     players_collection = fpl_db.players
-    players_collection.delete_many({})
-    inserted_ids = players_collection.insert_many(players)
+    try:
+        players_collection.delete_many({})
+        inserted_ids = players_collection.insert_many(players)
+    finally:
+        clear_lookup_caches()
     print(f'Inserted {len(inserted_ids.inserted_ids)} records to players')
 
 

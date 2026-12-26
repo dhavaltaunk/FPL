@@ -7,6 +7,8 @@ description: Understand the FPL MongoDB database, collections, loaders, replacem
 
 Use this skill when a lookup depends on the project's MongoDB layout, data loading, or collection behavior. The canonical reference [mongodb_storage_guide.md](../../guides/mongodb_storage_guide.md) is the authoritative full guide, including loader specifics and operational caveats.
 
+**MongoDB access is read-only.** Only query existing database contents. Never insert, update, replace, delete, or otherwise mutate data, and never invoke data loaders, reload functions, or reload routes. Loader details below are descriptive reference only.
+
 ## Database and collections
 
 - The project uses PyMongo and the local MongoDB instance `mongodb://localhost:27017/`; `utils.mongodb_conn` exposes `get_client()` and `get_fpl_db()`.
@@ -16,11 +18,11 @@ Use this skill when a lookup depends on the project's MongoDB layout, data loadi
 
 ## Lookup and refresh rules
 
-1. Use `get_fpl_db()` to access collections and consult the collection-specific skill for field-level query patterns.
+1. Use `get_fpl_db()` to access collections for reads only and consult the collection-specific skill for field-level query patterns.
 2. Treat stored data as snapshots: fixture and player-stat data reflects the last fetch, and current API data does not provide a historical price/ownership timeline.
-3. Loaders perform full replacement by deleting the collection before insertion, not merge/upsert. A failure during insertion can leave a partial or empty collection; do not imply refresh is atomic.
-4. Know the entry-point behavior: default `load()` does not reload players; it does reload teams when called by `main()`. `POST /reload-players` and `POST /reload-teams` explicitly trigger their respective reloads. The player-stats loader's `main()` currently runs a single-player lookup rather than a collection reload.
-5. Be aware that selected team utility reads are cached in-process. Reloading teams through FastAPI clears the documented team/name-code caches; not every utility is cached.
+3. Loaders perform full replacement by deleting the collection before insertion, not merge/upsert. For fixtures, records are inserted one by one after deletion, so a concurrent lookup or interrupted insertion can see an empty or partial collection. If a team fixture query returns nothing unexpectedly, verify the team's numeric FPL `id` and inspect the observed collection contents. Do not infer that no fixtures exist from one empty result or imply refresh is atomic; if reload status is unknown, report only the observed snapshot and do not initiate or wait for a reload.
+4. Know the entry-point behavior as reference only: default `load()` does not reload players; it does reload teams when called by `data_loader/bootstrap_loader.py`'s `main()`. The `POST /reload-teams`, `POST /reload-players`, `POST /reload-fixtures`, and `POST /reload-all` routes trigger reloads and must not be called. The player-stats loader's `main()` currently runs a single-player lookup rather than a collection reload.
+5. Be aware that selected utility reads are cached in-process. Team and player loader functions clear all six cached lookup helpers after a reload attempt; the fixture-only loader does not clear them because it does not change the data those helpers cache. See the storage guide for the helper list.
 6. Do not assume authentication, TLS, Atlas configuration, environment-variable overrides, schema validation, retry handling, or index management; they are not implemented in the reviewed project.
 
 ## Collection references

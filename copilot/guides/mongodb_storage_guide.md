@@ -1,5 +1,7 @@
 # MongoDB Storage Guide
 
+**MongoDB access is read-only.** Use the examples in this guide only to inspect existing data. Never insert, update, replace, delete, or otherwise mutate MongoDB data, and never invoke a loader, reload function, or reload route. Loader behavior and write-operation names are documented for understanding existing project behavior only.
+
 ## Connection and database
 
 The project uses PyMongo and a local MongoDB instance:
@@ -52,7 +54,7 @@ The `players` loader deletes every existing player (`delete_many({})`) and inser
 load(reload_teams_data=False, reload_players_data=False)
 ```
 
-The project currently calls `load(reload_teams_data=True)` in `main()`, so the team reload is enabled but the player reload is disabled in that default entry point. The FastAPI route `POST /reload-players` calls `load(reload_players_data=True)`, and `POST /reload-teams` calls `load(reload_teams_data=True)`.
+`data_loader/bootstrap_loader.py` calls `load(reload_teams_data=True)` from its `main()`, so that script reloads teams but not players. The `main.py` application `main()` is empty. The FastAPI routes `POST /reload-players` and `POST /reload-teams` reload their respective collections; `POST /reload-fixtures` reloads fixtures; and `POST /reload-all` reloads teams, players, and fixtures. These routes are documented for reference only and must not be invoked under the read-only policy.
 
 Player documents retain the FPL element fields. Key fields used by project code include:
 
@@ -82,6 +84,17 @@ Stored fields include:
 
 Each top-level MongoDB fixture receives an added `_id` ObjectId.
 
+For team lookups, resolve the numeric FPL ID from `teams.id`, then match it against either `fixtures.team_h` or `fixtures.team_a`:
+
+```python
+team_id = team["id"]
+team_fixtures = db.fixtures.find({
+    "$or": [{"team_h": team_id}, {"team_a": team_id}]
+})
+```
+
+Do not use the team name, `short_name`, `code`, or MongoDB `_id` for these fixture fields. Because replacement is non-atomic (delete followed by individual inserts), concurrent reads during a fixture reload can see an empty or partial collection. An empty lookup alone is therefore not evidence that no matching fixture exists; report the observed snapshot and do not initiate or wait for a reload.
+
 ## `player_stats`
 
 The player statistics loader:
@@ -106,7 +119,7 @@ The loader's main entry function is a test:
 get_player_stats_from_name("Bryan Mbeumo")
 ```
 
-So `main()` presently fetches and prints Bryan Mbeumo's stats rather than reloads the collection.
+So `data_loader/player_stats_loader.py`'s `main()` calls the player-stats endpoint for Bryan Mbeumo, prints the response status, and discards the returned data; it does not reload the collection.
 
 ## Replacement and caching behavior
 
@@ -122,9 +135,10 @@ The loaders use full replacement, not merge/upsert:
 Utility reads are cached in-process with `functools.lru_cache`:
 
 - `get_teams`, `get_team_names`, `get_team_codes`, and `get_team_code_for()` cache team lookups.
+- `get_team_ids()` also caches team lookups.
 - `get_all_players_for_team()` is cached.
 - `get_player()`, `get_player_id()`, and `get_all_players()` are not cached.
-- Reloading teams through FastAPI clears the `get_teams` and `get_team_codes` caches.
+- The team and player loader functions clear all six cached lookup helpers listed above after the reload attempt, including when a write fails after data may have changed. The fixture-only loader does not change the data used by these cached helpers.
 
 ## Project query usage
 
@@ -148,9 +162,10 @@ db.players.find()
 
 ## Operational caveats
 
-- Each reload deletes old records before insertion, so insertion interruption can leave a partially/fully empty collection.
+- Each reload deletes old records before insertion, so insertion interruption can leave a partially/fully empty collection. Concurrent readers can also observe the empty/partial state during the replacement window. Report the observed snapshot; do not initiate or wait for a reload to resolve an incomplete result.
 - There is no retry, duplicate-key strategy, schema validation, or index management.
 - Fixture and player-stat loaders fetch and store a live snapshot at execution time.
+- Teams, players, fixtures, and player stats can be refreshed independently and do not have a shared freshness timestamp. Differences between collections may reflect snapshot skew; report each source's available freshness rather than treating cross-collection mismatches as proof of incorrect data.
 - Stored player stats contain separate current-season and historical-season data in a nested document; they are not flattened into one row per statistic.
 - Player stats are matched by FPL element `id`, while MongoDB also maintains an `_id` ObjectId.
 - Tests and utilities use `localhost:27017`; no fallback or override is configured.

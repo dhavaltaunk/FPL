@@ -1,5 +1,7 @@
 # Fixtures Collection Guide
 
+**MongoDB access is read-only.** Query existing records only. Never insert, update, replace, delete, or otherwise mutate MongoDB data, and do not invoke loaders or reload routes. Loader behavior below is descriptive reference only.
+
 ## Collection
 
 Database: `fpl_data`
@@ -8,7 +10,7 @@ Collection: `fixtures`
 
 Data source: `fixtures/`
 
-Reload: call `reload_fixtures()` from `data_loader/fixture_loader.py`, or run the module. The loader deletes all existing fixtures and calls `insert_one()` for each fixture.
+Loader behavior (reference only; do not invoke): `reload_fixtures()` from `data_loader/fixture_loader.py`, or running the module, deletes all existing fixtures and calls `insert_one()` for each fixture.
 
 ```python
 from utils.mongodb_conn import get_fpl_db
@@ -106,6 +108,8 @@ for fixture in fixtures.find({"event": None}):
     print(fixture)
 ```
 
+In MongoDB, this query matches documents where `event` is either explicitly `null` or missing. To match only explicit `null`, also require `event` to exist; use `{"event": {"$exists": false}}` to find documents where it is missing.
+
 Future fixtures:
 
 ```python
@@ -119,20 +123,21 @@ upcoming = list(fixtures.find({
 
 Current/future API options are better expressed in the source endpoint, but MongoDB can filter stored state with `started` and `finished`.
 
+These status flags define fixture eligibility here; the query does not require `kickoff_time` to be later than the current time. If an eligible fixture has a past kickoff, report the status/time inconsistency rather than assuming it has started.
+
 ## Team queries
 
 All fixtures involving one team:
 
 ```python
 team_id = 1
-for fixture in fixtures.find({
-    "$or": [
-        {"team_h": team_id},
-        {"team_a": team_id},
-    ]
-}).sort("event", 1):
+for fixture in fixtures.find({"$or": [{"team_h": team_id}, {"team_a": team_id}]}).sort("event", 1):
     print(fixture)
 ```
+
+`team_h` and `team_a` contain numeric FPL team IDs from `teams.id`. Resolve the ID from the team record first; do not query these fields with a team name, `short_name`, `code`, or MongoDB `_id`.
+
+If this query returns no rows unexpectedly, verify the resolved team ID and inspect the fixture collection before concluding there are no fixtures. The fixture loader deletes all existing records and reinserts them individually, so a lookup during reload can return zero or partial results. If reload status is unknown, report only the observed snapshot; do not initiate or wait for a reload.
 
 All home fixtures:
 
@@ -199,7 +204,7 @@ Find fixtures with difficult away/host ratings:
 hard_away = list(fixtures.find({"team_a_difficulty": {"$gte": 4}}).sort("event", 1))
 ```
 
-Find a team's next stored fixtures and sort by gameweek:
+Find a team's upcoming stored fixtures and sort by kickoff time:
 
 ```python
 team_id = 1
@@ -207,8 +212,9 @@ next_for_team = list(fixtures.find({
     "$and": [
         {"$or": [{"team_h": team_id}, {"team_a": team_id}]},
         {"started": False},
+        {"finished": False},
     ]
-}).sort("event", 1))
+}).sort("kickoff_time", 1))
 ```
 
 ## Nested stat queries

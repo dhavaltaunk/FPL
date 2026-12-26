@@ -1,5 +1,7 @@
 # Player Stats Collection Guide
 
+**MongoDB access is read-only.** Query existing records only. Never insert, update, replace, delete, or otherwise mutate MongoDB data, and do not invoke loaders or reload routes. Loader behavior below is descriptive reference only.
+
 ## Collection
 
 Database: `fpl_data`
@@ -8,7 +10,7 @@ Collection: `player_stats`
 
 Data source: `element-summary/{player_id}/`
 
-Reload: call `reload_player_stats()` from `data_loader/player_stats_loader.py`. The loader:
+Loader behavior (reference only; do not invoke) for `reload_player_stats()` from `data_loader/player_stats_loader.py`:
 
 1. Reads all documents from `players`.
 2. Deletes all existing `player_stats` documents.

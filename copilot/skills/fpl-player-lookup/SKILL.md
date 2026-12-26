@@ -7,10 +7,12 @@ description: Find FPL player records in MongoDB by ID, name, team, position, per
 
 Use this skill for lookups against the `fpl_data.players` collection. The canonical reference [players_guide.md](../../guides/players_guide.md) contains the complete field inventory and query examples; consult it for exact query syntax and edge cases.
 
+**MongoDB access is read-only.** Query existing records only. Never insert, update, replace, delete, or otherwise mutate MongoDB data, and do not invoke loaders or reload routes.
+
 ## Lookup procedure
 
 1. Access the collection with `get_fpl_db().players` from `utils.mongodb_conn`.
-2. Identify players by FPL element `id`, exact first/second name, or a carefully scoped name-fragment query. Keep API `id` distinct from MongoDB `_id`.
+2. Identify players by FPL element `id` or exact first/second name. A carefully scoped name-fragment query may be used only to present candidates for user confirmation; never select a player solely from a fragment match. Keep API `id` distinct from MongoDB `_id`.
 3. Filter clubs using numeric `team` IDs or `team_code`; resolve team names and codes from `teams` rather than assuming a code. Filter positions using `element_type`: 1 GKP, 2 DEF, 3 MID, 4 FWD.
 4. Use stored current-season fields for totals, form, cost, status, and selection. Numeric strings (including `form`, `selected_by_percent`, expected goals, and price-change percentages) may need conversion before comparisons or sorting.
 5. Use projections and sorting/limits when returning compact or ranked results. Preserve clear output fields so the result can be interpreted.

@@ -2,6 +2,8 @@
 
 Agents can use this index to discover project-specific lookup skills. Choose the most specific skill for the requested data; consult its linked `SKILL.md` for the workflow and linked guide for the complete field reference and examples. Skills can be combined when a lookup crosses data types.
 
+**MongoDB access is read-only.** Skills and agents may query existing data, but must never insert, update, replace, delete, or otherwise mutate MongoDB data, or invoke loaders/reload routes that do so.
+
 | Skill | Description | Use when |
 |---|---|---|
 | [FPL API lookup](fpl-api-lookup/SKILL.md) (`fpl-api-lookup`) | Looks up current data from the official Fantasy Premier League API and interprets endpoints, response shapes, and statuses. | The request needs live/current FPL data, endpoint selection, API status/error handling, or source-of-truth response fields. |

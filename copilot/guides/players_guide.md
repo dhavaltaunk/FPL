@@ -1,5 +1,7 @@
 # Players Collection Guide
 
+**MongoDB access is read-only.** Query existing records only. Never insert, update, replace, delete, or otherwise mutate MongoDB data, and do not invoke loaders or reload routes. Loader behavior below is descriptive reference only.
+
 ## Collection
 
 Database: `fpl_data`
@@ -8,7 +10,7 @@ Collection: `players`
 
 Data source: `elements` array from `bootstrap-static/`
 
-Reload: `POST /reload-players`, or call `load_bootstrap_data(reload_players_data=True)`. The loader deletes all existing documents and inserts every element.
+Loader behavior (reference only; do not invoke): `POST /reload-players` and `load_bootstrap_data(reload_players_data=True)` delete all existing documents and insert every element.
 
 ```python
 from utils.mongodb_conn import get_fpl_db
@@ -70,6 +72,8 @@ Find a player by common name fragments:
 ```python
 matches = list(players.find({"second_name": {"$regex": "^Mbe", "$options": "i"}}))
 ```
+
+Use fragment matches only to present candidates and ask the user to confirm; do not select a player based only on a partial match.
 
 Print all players:
 
@@ -185,18 +189,20 @@ Unavailable or doubtful players:
 doubtful = list(players.find({"status": {"$in": ["d", "i", "u", "n"]}}))
 ```
 
-Players with selected-by percentage above 20:
+Players with selected-by percentage above 20 (convert in memory; omit missing or malformed values):
 
 ```python
-for player in players.find({
-    "$expr": {
-        "$gt": [{"$toDouble": "$selected_by_percent"}, 20]
-    }
-}):
-    print(player["web_name"], player["selected_by_percent"])
+for player in players.find():
+    try:
+        selected_by_percent = float(player.get("selected_by_percent"))
+    except (TypeError, ValueError):
+        continue
+
+    if selected_by_percent > 20:
+        print(player["web_name"], selected_by_percent)
 ```
 
-For reliable numeric sorting/comparison of `form`, `selected_by_percent`, `expected_goals`, or `price_change_percent`, convert those strings to float/int in Python or store normalized values first.
+For reliable numeric sorting/comparison of `form`, `selected_by_percent`, `expected_goals`, or `price_change_percent`, convert those strings to float/int in Python in memory; do not write normalized values back to MongoDB.
 
 ## Projection and sorting
 

@@ -75,6 +75,18 @@ def get_all_players_for_team(team_name):
         return players
 
 
+def clear_lookup_caches():
+    for lookup in (
+        get_teams,
+        get_team_names,
+        get_team_codes,
+        get_team_ids,
+        get_team_code_for,
+        get_all_players_for_team,
+    ):
+        lookup.cache_clear()
+
+
 def get_player(player_name: str):
     '''
     Get summary of a given player from player_name
